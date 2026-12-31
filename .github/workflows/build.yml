@@ -91,6 +91,6 @@ jobs:
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: |
-            release/ice-api-*.jar
-            release/ice-installer-*.jar
-            release/ice-installer-*.exe
+            release/**/ice-api-*.jar
+            release/**/ice-installer-*.jar
+            release/**/ice-installer-*.exe
