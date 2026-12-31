@@ -29,6 +29,12 @@ jobs:
         with:
           gradle-version: 8.10.2
 
+      - name: Install Wine (needed by launch4j to build .exe on Linux)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wine wine32 wine64
+
       - name: Build Ice API (mod jar)
         run: gradle build --no-daemon --stacktrace --info
 
