@@ -71,6 +71,28 @@ jobs:
             artifact_name: installer-linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Gradle ${{ matrix.gradle_task }}
+        working-directory: installer
+        run: gradle jar ${{ matrix.gradle_task }} --no-daemon --stacktrace
+      - name: List dist
+        shell: bash
+        working-directory: installer
+        run: ls -la build/dist || true
+      - name: Upload ${{ matrix.artifact_name }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_glob }}
+          if-no-files-found: error
 
   # macOS native build is a separate job: it only runs on workflow_dispatch to keep
   # the release pipeline from hanging when free-tier macOS runners are saturated.
@@ -97,28 +119,6 @@ jobs:
         with:
           name: installer-macos
           path: installer/build/dist/ice-installer-*-macos.dmg
-          if-no-files-found: error
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.10.2
-      - name: Gradle ${{ matrix.gradle_task }}
-        working-directory: installer
-        run: gradle jar ${{ matrix.gradle_task }} --no-daemon --stacktrace
-      - name: List dist
-        shell: bash
-        working-directory: installer
-        run: ls -la build/dist || true
-      - name: Upload ${{ matrix.artifact_name }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact_name }}
-          path: ${{ matrix.artifact_glob }}
           if-no-files-found: error
 
   release:
