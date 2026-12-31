@@ -90,7 +90,8 @@ tasks.register('packageLinuxTarGz', Tar) {
     compression = Compression.GZIP
 }
 
-// macOS: jpackage can produce .dmg directly (uses hdiutil, bundled with macOS)
+// macOS: jpackage can produce .dmg directly (uses hdiutil, bundled with macOS).
+// macOS rejects an app-version whose first number is 0, so the DMG bundles as 1.0.0.
 tasks.register('jpackageMacDmg', Exec) {
     group = 'distribution'
     description = 'Build a .dmg installer directly via jpackage'
@@ -105,7 +106,7 @@ tasks.register('jpackageMacDmg', Exec) {
 
     commandLine 'jpackage',
         '--name',          'IceInstaller',
-        '--app-version',   '0.1.0',
+        '--app-version',   '1.0.0',
         '--description',   'Installer for Ice API (Fabric mod for Minecraft)',
         '--vendor',        'Icen',
         '--copyright',     '(c) 2026 Icen',
@@ -117,8 +118,8 @@ tasks.register('jpackageMacDmg', Exec) {
         '--java-options',  '-Dfile.encoding=UTF-8'
 
     doLast {
-        // jpackage names the dmg "IceInstaller-0.1.0.dmg"; rename for consistency
-        def produced = file("$buildDir/dist/IceInstaller-0.1.0.dmg")
+        // jpackage names the dmg "IceInstaller-1.0.0.dmg"; rename for release consistency
+        def produced = file("$buildDir/dist/IceInstaller-1.0.0.dmg")
         def target   = file("$buildDir/dist/ice-installer-${version}-macos.dmg")
         if (produced.exists()) produced.renameTo(target)
     }
