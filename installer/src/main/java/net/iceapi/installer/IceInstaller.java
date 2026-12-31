@@ -317,7 +317,7 @@ public final class IceInstaller extends JFrame {
     }
 
     private List<String> fetchGameVersions() throws IOException {
-        String json = httpGet(FABRIC_META + "/game");
+        String json = httpGet(FABRIC_META + "/game").replaceAll("\\s+", "");
         List<String> out = new ArrayList<>();
         Matcher m = Pattern.compile("\\{\"version\":\"([^\"]+)\",\"stable\":(true|false)\\}").matcher(json);
         while (m.find()) {
@@ -327,7 +327,7 @@ public final class IceInstaller extends JFrame {
     }
 
     private List<String> fetchLoaders(String mc) throws IOException {
-        String json = httpGet(FABRIC_META + "/loader/" + mc);
+        String json = httpGet(FABRIC_META + "/loader/" + mc).replaceAll("\\s+", "");
         List<String> out = new ArrayList<>();
         Matcher m = Pattern.compile("\"version\":\"([0-9][^\"]+)\",\"stable\":(true|false)").matcher(json);
         while (m.find()) {
