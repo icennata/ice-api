@@ -1,0 +1,30 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'net.iceapi.installer'
+version = '0.1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+application {
+    mainClass = 'net.iceapi.installer.IceInstaller'
+}
+
+repositories { mavenCentral() }
+
+jar {
+    manifest {
+        attributes(
+            'Main-Class': 'net.iceapi.installer.IceInstaller',
+            'Implementation-Title': 'Ice Installer',
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'Icen (discord: icennator)'
+        )
+    }
+    archiveBaseName = 'ice-installer'
+}

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "net.iceapi.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PlayerBlockBreakMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

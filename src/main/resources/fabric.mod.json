@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "ice-api",
+  "version": "${version}",
+  "name": "Ice API",
+  "description": "Modular hook/event API for Fabric mods.",
+  "authors": ["Icen"],
+  "contact": { "discord": "icennator", "sources": "https://github.com/icennata/ice-api" },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.iceapi.IceAPI"]
+  },
+  "mixins": ["ice-api.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21",
+    "java": ">=21"
+  },
+  "custom": {
+    "ice-api:modules": ["events", "hooks", "registry"]
+  }
+}
