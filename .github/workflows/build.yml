@@ -34,7 +34,7 @@ jobs:
           if-no-files-found: error
 
   installer:
-    name: Build Ice Installer (jar + exe, native Windows)
+    name: Build Ice Installer (jar + jpackage app-image)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,28 +45,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-      - name: Gradle jar + createExe
+      - name: Gradle jar + jpackage zip
         working-directory: installer
-        run: gradle jar createExe --no-daemon --stacktrace
+        run: gradle jar packageZip --no-daemon --stacktrace
       - name: List outputs
         working-directory: installer
         shell: bash
         run: |
           echo "=== installer/build/libs ==="
           ls -la build/libs || true
-          echo "=== installer/build/launch4j ==="
-          ls -la build/launch4j || true
+          echo "=== installer/build/dist ==="
+          ls -la build/dist || true
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:
           name: installer
           path: |
             installer/build/libs/ice-installer-*.jar
-            installer/build/launch4j/ice-installer-*.exe
+            installer/build/dist/ice-installer-*-windows.zip
           if-no-files-found: error
 
   release:
-    name: Attach jars + exe to GitHub Release
+    name: Attach jars + zip to GitHub Release
     needs: [ mod, installer ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -82,7 +82,7 @@ jobs:
           name: installer
           path: release
       - name: Inspect release folder
-        run: ls -la release
+        run: find release -type f
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -93,4 +93,4 @@ jobs:
           files: |
             release/**/ice-api-*.jar
             release/**/ice-installer-*.jar
-            release/**/ice-installer-*.exe
+            release/**/ice-installer-*-windows.zip

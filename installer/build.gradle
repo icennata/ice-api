@@ -1,7 +1,6 @@
 plugins {
     id 'java'
     id 'application'
-    id 'edu.sc.seis.launch4j' version '2.5.4'
 }
 
 group = 'net.iceapi.installer'
@@ -30,20 +29,39 @@ jar {
     archiveBaseName = 'ice-installer'
 }
 
-launch4j {
-    outfile            = "ice-installer-${version}.exe"
-    mainClassName      = 'net.iceapi.installer.IceInstaller'
-    jarTask            = project.tasks.jar
-    headerType         = 'gui'
-    icon               = "${projectDir}/icon.ico"
-    companyName        = 'Icen'
-    productName        = 'Ice Installer'
-    fileDescription    = 'Ice API installer'
-    copyright          = '(c) 2026 Icen'
-    internalName       = 'IceInstaller'
-    version            = '0.1.0.0'
-    textVersion        = '0.1.0'
-    bundledJrePath     = '%JAVA_HOME%'
-    jreMinVersion      = '17'
-    downloadUrl        = 'https://adoptium.net/'
+tasks.register('jpackageImage', Exec) {
+    group = 'distribution'
+    description = 'Build a standalone Windows app folder with bundled JRE'
+    dependsOn jar
+
+    def outDir = file("$buildDir/jpackage")
+    def jarFile = jar.archiveFile.get().asFile
+
+    doFirst {
+        outDir.deleteDir()
+        outDir.mkdirs()
+    }
+
+    commandLine 'jpackage',
+        '--name',          'IceInstaller',
+        '--app-version',   '0.1.0',
+        '--description',   'Installer for Ice API (Fabric mod for Minecraft 1.21)',
+        '--vendor',        'Icen',
+        '--copyright',     '(c) 2026 Icen',
+        '--icon',          file("${projectDir}/icon.ico").absolutePath,
+        '--type',          'app-image',
+        '--input',         jarFile.parentFile.absolutePath,
+        '--main-jar',      jarFile.name,
+        '--main-class',    'net.iceapi.installer.IceInstaller',
+        '--dest',          outDir.absolutePath,
+        '--java-options',  '-Dfile.encoding=UTF-8'
+}
+
+tasks.register('packageZip', Zip) {
+    group = 'distribution'
+    description = 'Zip the jpackage app-image for release'
+    dependsOn 'jpackageImage'
+    from "$buildDir/jpackage/IceInstaller"
+    archiveFileName = "ice-installer-${version}-windows.zip"
+    destinationDirectory = file("$buildDir/dist")
 }
