@@ -123,8 +123,17 @@ jobs:
 
   release:
     name: Attach all artifacts to GitHub Release
-    needs: [ mod, installer-jar, installer-native ]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # installer-macos is included so a workflow_dispatch against a tag ref
+    # attaches the dmg too. On regular tag push installer-macos is skipped (its
+    # own `if:` only fires on workflow_dispatch) and release still runs because
+    # the three critical builds are the only hard gates.
+    needs: [ mod, installer-jar, installer-native, installer-macos ]
+    if: |
+      always() &&
+      startsWith(github.ref, 'refs/tags/v') &&
+      needs.mod.result == 'success' &&
+      needs['installer-jar'].result == 'success' &&
+      needs['installer-native'].result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
