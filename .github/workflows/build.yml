@@ -8,11 +8,15 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -21,28 +25,40 @@ jobs:
           java-version: 21
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
 
-      - name: Build Ice API
-        run: gradle build --no-daemon
+      - name: Build Ice API (mod jar)
+        run: gradle build --no-daemon --stacktrace --info
 
       - name: Build Ice Installer
         working-directory: installer
-        run: gradle jar --no-daemon
+        run: gradle jar --no-daemon --stacktrace --info
 
-      - name: Upload artifacts
+      - name: List build outputs
+        run: |
+          echo "=== root build/libs ==="
+          ls -la build/libs || true
+          echo "=== installer build/libs ==="
+          ls -la installer/build/libs || true
+
+      - name: Upload build artifacts (CI)
         uses: actions/upload-artifact@v4
         with:
-          name: ice-api-build
+          name: ice-api-jars
           path: |
             build/libs/*.jar
             installer/build/libs/*.jar
 
-      - name: Release on tag
+      - name: Create / update GitHub Release (on tag)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
             build/libs/ice-api-*.jar
             installer/build/libs/ice-installer-*.jar
-          generate_release_notes: true
