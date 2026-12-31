@@ -33,9 +33,9 @@ jobs:
           path: build/libs/ice-api-*.jar
           if-no-files-found: error
 
-  installer:
-    name: Build Ice Installer (jar + jpackage app-image)
-    runs-on: windows-latest
+  installer-jar:
+    name: Build cross-platform installer jar
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -45,41 +45,67 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-      - name: Gradle jar + jpackage zip
+      - name: Gradle installer jar
         working-directory: installer
-        run: gradle jar packageZip --no-daemon --stacktrace
-      - name: List outputs
-        working-directory: installer
-        shell: bash
-        run: |
-          echo "=== installer/build/libs ==="
-          ls -la build/libs || true
-          echo "=== installer/build/dist ==="
-          ls -la build/dist || true
-      - name: Upload installer artifacts
+        run: gradle jar --no-daemon --stacktrace
+      - name: Upload installer jar
         uses: actions/upload-artifact@v4
         with:
-          name: installer
-          path: |
-            installer/build/libs/ice-installer-*.jar
-            installer/build/dist/ice-installer-*-windows.zip
+          name: installer-jar
+          path: installer/build/libs/ice-installer-*.jar
+          if-no-files-found: error
+
+  installer-native:
+    name: Build native installer (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            gradle_task: packageWindowsZip
+            artifact_glob: installer/build/dist/ice-installer-*-windows.zip
+            artifact_name: installer-windows
+          - os: macos-latest
+            gradle_task: jpackageMacDmg
+            artifact_glob: installer/build/dist/ice-installer-*-macos.dmg
+            artifact_name: installer-macos
+          - os: ubuntu-latest
+            gradle_task: packageLinuxTarGz
+            artifact_glob: installer/build/dist/ice-installer-*-linux.tar.gz
+            artifact_name: installer-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Gradle ${{ matrix.gradle_task }}
+        working-directory: installer
+        run: gradle jar ${{ matrix.gradle_task }} --no-daemon --stacktrace
+      - name: List dist
+        shell: bash
+        working-directory: installer
+        run: ls -la build/dist || true
+      - name: Upload ${{ matrix.artifact_name }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_glob }}
           if-no-files-found: error
 
   release:
-    name: Attach jars + zip to GitHub Release
-    needs: [ mod, installer ]
+    name: Attach all artifacts to GitHub Release
+    needs: [ mod, installer-jar, installer-native ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Download mod jar
+      - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
-          name: mod-jar
-          path: release
-      - name: Download installer artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: installer
           path: release
       - name: Inspect release folder
         run: find release -type f
@@ -94,3 +120,5 @@ jobs:
             release/**/ice-api-*.jar
             release/**/ice-installer-*.jar
             release/**/ice-installer-*-windows.zip
+            release/**/ice-installer-*-macos.dmg
+            release/**/ice-installer-*-linux.tar.gz

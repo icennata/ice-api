@@ -29,39 +29,97 @@ jar {
     archiveBaseName = 'ice-installer'
 }
 
+// --- jpackage: build a standalone app with bundled JRE for the host OS ---
+
+def osName = System.getProperty('os.name').toLowerCase()
+def isWindows = osName.contains('win')
+def isMac     = osName.contains('mac')
+def isLinux   = !isWindows && !isMac
+
 tasks.register('jpackageImage', Exec) {
     group = 'distribution'
-    description = 'Build a standalone Windows app folder with bundled JRE'
+    description = 'Build a standalone app folder with bundled JRE (per host OS)'
     dependsOn jar
 
-    def outDir = file("$buildDir/jpackage")
+    def outDir  = file("$buildDir/jpackage")
     def jarFile = jar.archiveFile.get().asFile
+    def iconPath = isWindows ? file("${projectDir}/icon.ico").absolutePath
+                 : isMac     ? file("${projectDir}/icon.ico").absolutePath
+                             : file("${projectDir}/icon.ico").absolutePath
 
     doFirst {
         outDir.deleteDir()
         outDir.mkdirs()
     }
 
-    commandLine 'jpackage',
+    def args = [
+        'jpackage',
         '--name',          'IceInstaller',
         '--app-version',   '0.1.0',
-        '--description',   'Installer for Ice API (Fabric mod for Minecraft 1.21)',
+        '--description',   'Installer for Ice API (Fabric mod for Minecraft)',
         '--vendor',        'Icen',
         '--copyright',     '(c) 2026 Icen',
-        '--icon',          file("${projectDir}/icon.ico").absolutePath,
         '--type',          'app-image',
         '--input',         jarFile.parentFile.absolutePath,
         '--main-jar',      jarFile.name,
         '--main-class',    'net.iceapi.installer.IceInstaller',
         '--dest',          outDir.absolutePath,
         '--java-options',  '-Dfile.encoding=UTF-8'
+    ]
+    if (isWindows) { args += ['--icon', iconPath] }
+    commandLine args
 }
 
-tasks.register('packageZip', Zip) {
+tasks.register('packageWindowsZip', Zip) {
     group = 'distribution'
-    description = 'Zip the jpackage app-image for release'
+    description = 'Zip the Windows jpackage app-image for release'
     dependsOn 'jpackageImage'
     from "$buildDir/jpackage/IceInstaller"
     archiveFileName = "ice-installer-${version}-windows.zip"
     destinationDirectory = file("$buildDir/dist")
+}
+
+tasks.register('packageLinuxTarGz', Tar) {
+    group = 'distribution'
+    description = 'tar.gz the Linux jpackage app-image for release'
+    dependsOn 'jpackageImage'
+    from "$buildDir/jpackage/IceInstaller"
+    into 'IceInstaller'
+    archiveFileName = "ice-installer-${version}-linux.tar.gz"
+    destinationDirectory = file("$buildDir/dist")
+    compression = Compression.GZIP
+}
+
+// macOS: jpackage can produce .dmg directly (uses hdiutil, bundled with macOS)
+tasks.register('jpackageMacDmg', Exec) {
+    group = 'distribution'
+    description = 'Build a .dmg installer directly via jpackage'
+    dependsOn jar
+
+    def outDir  = file("$buildDir/dist")
+    def jarFile = jar.archiveFile.get().asFile
+
+    doFirst {
+        outDir.mkdirs()
+    }
+
+    commandLine 'jpackage',
+        '--name',          'IceInstaller',
+        '--app-version',   '0.1.0',
+        '--description',   'Installer for Ice API (Fabric mod for Minecraft)',
+        '--vendor',        'Icen',
+        '--copyright',     '(c) 2026 Icen',
+        '--type',          'dmg',
+        '--input',         jarFile.parentFile.absolutePath,
+        '--main-jar',      jarFile.name,
+        '--main-class',    'net.iceapi.installer.IceInstaller',
+        '--dest',          outDir.absolutePath,
+        '--java-options',  '-Dfile.encoding=UTF-8'
+
+    doLast {
+        // jpackage names the dmg "IceInstaller-0.1.0.dmg"; rename for consistency
+        def produced = file("$buildDir/dist/IceInstaller-0.1.0.dmg")
+        def target   = file("$buildDir/dist/ice-installer-${version}-macos.dmg")
+        if (produced.exists()) produced.renameTo(target)
+    }
 }
