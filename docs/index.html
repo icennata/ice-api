@@ -487,8 +487,9 @@
 
 <div class="actions">
   <a class="btn" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0-windows.zip">Installer (Windows, bundled JRE)</a>
+  <a class="btn ghost" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0-macos.dmg">Installer (macOS, bundled JRE)</a>
   <a class="btn ghost" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0-linux.tar.gz">Installer (Linux, bundled JRE)</a>
-  <a class="btn ghost" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0.jar">Installer .jar (macOS & anywhere Java 17+)</a>
+  <a class="btn ghost" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0.jar">Installer .jar (anywhere Java 17+)</a>
   <a class="btn ghost" href="https://github.com/icennata/ice-api/releases/latest/download/ice-api-0.1.0.jar">Mod jar</a>
   <a class="btn ghost" href="#api">Read the docs</a>
   <div class="note">roughly <b>18&nbsp;KB</b> &middot; one file, zero dependencies at runtime</div>
@@ -577,7 +578,9 @@
           <div class="step-no">01 &mdash; With the installer</div>
           <h3><em>Ice</em> Installer</h3>
           <p>Windows: download the zip, extract it anywhere, double-click <code>IceInstaller.exe</code>. Java is bundled inside &mdash; nothing to install, nothing to configure. Pick your Minecraft version, click Install, done.</p>
-          <p>Anywhere else (macOS, Linux): grab the <code>.jar</code> and run it with any Java 17+.</p>
+          <p>macOS: open the <code>.dmg</code>, drag <strong>IceInstaller</strong> to Applications, launch it. First run: right-click &rarr; Open to bypass Gatekeeper (unsigned). Bundled JRE, nothing else to install.</p>
+          <p>Linux: extract the <code>.tar.gz</code>, run <code>./IceInstaller/bin/IceInstaller</code>. Bundled JRE.</p>
+          <p>Or the cross-platform <code>.jar</code> with any Java 17+:</p>
 <pre class="sh"><span class="p">$</span> java -jar ice-installer-0.1.0.jar</pre>
         </div>
         <div>
