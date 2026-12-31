@@ -31,17 +31,23 @@ jar {
 }
 
 launch4j {
-    outfile        = "ice-installer-${version}.exe"
-    mainClassName  = 'net.iceapi.installer.IceInstaller'
-    jarTask        = project.tasks.jar
-    headerType     = 'gui'
-    icon           = "${projectDir}/icon.ico"
-    companyName    = 'Icen'
-    productName    = 'Ice Installer'
-    fileDescription = 'Installer for Ice API (Fabric)'
-    copyright      = '© 2026 Icen · discord: icennator'
-    internalName   = 'IceInstaller'
-    bundledJrePath = '%JAVA_HOME%'
-    jreMinVersion  = '17'
-    downloadUrl    = 'https://adoptium.net/'
+    outfile            = "ice-installer-${version}.exe"
+    mainClassName      = 'net.iceapi.installer.IceInstaller'
+    jarTask            = project.tasks.jar
+    headerType         = 'gui'
+    icon               = "${projectDir}/icon.ico"
+    companyName        = 'Icen'
+    productName        = 'Ice Installer'
+    fileDescription    = 'Ice API installer'
+    copyright          = '(c) 2026 Icen'
+    internalName       = 'IceInstaller'
+    version            = '0.1.0.0'
+    textVersion        = '0.1.0'
+    fileVersion        = '0.1.0.0'
+    txtFileVersion     = '0.1.0'
+    productVersion     = '0.1.0.0'
+    txtProductVersion  = '0.1.0'
+    bundledJrePath     = '%JAVA_HOME%'
+    jreMinVersion      = '17'
+    downloadUrl        = 'https://adoptium.net/'
 }
