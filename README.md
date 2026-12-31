@@ -1,36 +1,56 @@
 # Ice API
 
-**Fabric-style modular hook & event API for Minecraft 1.21 / Java 21.**
+A small, honest event API for Fabric 1.21 / Java 21.
 
-Built by **Icen** · discord: **icennator**
+By **Icen** · discord **icennator**
 
 ---
 
-## Features
+## Quickstart
 
-- **Event bus** — type-safe `subscribe` / `post`, cancellable events, thread-safe dispatch.
-- **Module registry** — register modules by id, auto-discover from `fabric.mod.json` entrypoints.
-- **Mixin hooks** — HEAD-inject on `Block.onBreak` fires `BlockBreakEvent`.
-- **Ice Installer** — Swing installer, resolves latest Fabric loader, writes launcher profile, drops the jar.
+```java
+import static net.iceapi.Ice.*;
+import net.iceapi.event.events.BlockBreakEvent;
+
+on(BlockBreakEvent.class, e -> {
+    if (e.state.getHardness(e.world, e.pos) > 50f) e.cancel();
+});
+```
+
+That's the whole API. One static import, three verbs: `on`, `fire`, `close`.
+
+Prefer method references? Every event has a `listen()` shortcut:
+
+```java
+BlockBreakEvent.listen(this::onBreak);
+```
+
+Unsubscribe later:
+
+```java
+Subscription sub = on(BlockBreakEvent.class, this::onBreak);
+// ...
+sub.close();
+```
 
 ## Install
 
-### Ice Installer (recommended)
+**Ice Installer** (recommended):
 
 ```
 java -jar ice-installer-0.1.0.jar
 ```
 
-### Manual
+**Manual**: install [Fabric Loader](https://fabricmc.net/use/installer/), drop `ice-api-0.1.0.jar` into `.minecraft/mods/`.
 
-Install [Fabric Loader](https://fabricmc.net/use/installer/), drop `ice-api-0.1.0.jar` into `.minecraft/mods/`.
+## Register a module
 
-## Use
+In your `fabric.mod.json`:
 
-```java
-IceAPI.EVENTS.subscribe(BlockBreakEvent.class, e -> {
-    if (e.state.getHardness(e.world, e.pos) > 50f) e.cancel();
-});
+```json
+"entrypoints": {
+  "ice-api:module": ["com.you.MyModule"]
+}
 ```
 
 ## Build

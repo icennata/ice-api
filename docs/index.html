@@ -2,721 +2,647 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ice API — Fabric-style modular hook API</title>
-<meta name="description" content="Ice API - modular hook/event API for Fabric 1.21. By Icen - discord: icennator">
-<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2300f0ff'/><stop offset='1' stop-color='%237c5cff'/></linearGradient></defs><rect width='32' height='32' rx='8' fill='url(%23g)'/><text x='50%25' y='62%25' text-anchor='middle' font-size='18' font-weight='900' font-family='system-ui' fill='%23000'>Ic</text></svg>">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ice API</title>
+<meta name="description" content="A small Fabric event API. One import, one line to hook anything.">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23eaf4ff'/><text x='50%25' y='64%25' text-anchor='middle' font-size='18' font-weight='700' font-family='Georgia,serif' font-style='italic' fill='%23101418'>i</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400;1,9..144,700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #04060a;
-    --bg2: #070b14;
-    --panel: rgba(16, 24, 38, 0.55);
-    --panel-brd: rgba(124, 198, 255, 0.18);
-    --ice: #7cc6ff;
-    --ice2: #a8dcff;
-    --cyan: #00f0ff;
-    --violet: #7c5cff;
-    --pink: #ff6bd6;
-    --txt: #e2ecf7;
-    --dim: #6b7b8f;
-    --ok: #44ffbb;
-    --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
-    --display: 'Orbitron', 'Inter', system-ui, sans-serif;
-    --body: 'Inter', system-ui, sans-serif;
+    --ink:   #0d1116;
+    --page:  #f5f1ea;
+    --paper: #ede6d9;
+    --rule:  #cbc2b0;
+    --muted: #6a6558;
+    --ice:   #3a7fb8;
+    --mark:  #c25a2c;
+    --body:  'Inter', -apple-system, system-ui, sans-serif;
+    --mono:  'JetBrains Mono', ui-monospace, Consolas, monospace;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html { scroll-behavior: smooth; }
   body {
-    background: var(--bg);
-    color: var(--txt);
+    background: var(--page);
+    color: var(--ink);
     font-family: var(--body);
-    overflow-x: hidden;
-    min-height: 100vh;
+    font-size: 16px;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+  a { color: var(--ink); text-decoration: none; }
+  a:hover { color: var(--mark); }
+  ::selection { background: var(--ink); color: var(--page); }
 
-  .bg-mesh {
-    position: fixed; inset: 0; z-index: -3;
-    background:
-      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124, 92, 255, 0.25), transparent 60%),
-      radial-gradient(ellipse 70% 50% at 80% 30%, rgba(0, 240, 255, 0.18), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 50% 80%, rgba(255, 107, 214, 0.12), transparent 60%),
-      var(--bg);
-    animation: meshDrift 20s ease-in-out infinite alternate;
-  }
-  @keyframes meshDrift {
-    0%   { transform: translate(0, 0) scale(1); }
-    50%  { transform: translate(-2%, 1%) scale(1.05); }
-    100% { transform: translate(2%, -1%) scale(1.02); }
-  }
-  .bg-grid {
-    position: fixed; inset: 0; z-index: -2;
-    background-image:
-      linear-gradient(rgba(124, 198, 255, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(124, 198, 255, 0.05) 1px, transparent 1px);
-    background-size: 60px 60px;
-    mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
-    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
-    animation: gridFloat 30s linear infinite;
-  }
-  @keyframes gridFloat {
-    0%   { background-position: 0 0; }
-    100% { background-position: 60px 60px; }
-  }
-  .bg-noise {
-    position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    opacity: 0.025;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='2' seed='5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  .particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-  .particle {
-    position: absolute;
-    width: 2px; height: 2px;
-    background: var(--ice2);
-    border-radius: 50%;
-    box-shadow: 0 0 8px var(--ice2), 0 0 16px rgba(124, 198, 255, 0.5);
-    animation: float linear infinite;
-  }
-  @keyframes float {
-    0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
-    10%  { opacity: 1; }
-    90%  { opacity: 1; }
-    100% { transform: translateY(-10vh) translateX(40px); opacity: 0; }
-  }
-
-  nav {
-    position: sticky; top: 0; z-index: 100;
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 18px 48px;
-    background: rgba(4, 6, 10, 0.6);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-bottom: 1px solid rgba(124, 198, 255, 0.1);
-  }
-  .brand {
-    font-family: var(--display);
-    font-size: 22px; font-weight: 900;
-    letter-spacing: 3px;
-    background: linear-gradient(135deg, var(--cyan), var(--ice), var(--violet));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    position: relative;
-    text-shadow: 0 0 40px rgba(0, 240, 255, 0.3);
-    text-decoration: none;
-  }
-  .brand::after {
-    content: ''; position: absolute; bottom: -4px; left: 0;
-    width: 100%; height: 2px;
-    background: linear-gradient(90deg, var(--cyan), var(--violet));
-    transform: scaleX(0); transform-origin: left;
-    transition: transform 0.4s cubic-bezier(.2,.8,.2,1);
-  }
-  .brand:hover::after { transform: scaleX(1); }
-  .nav-links { display: flex; gap: 32px; align-items: center; }
-  .nav-links a {
-    color: var(--dim); text-decoration: none;
-    font-size: 13px; font-weight: 500;
-    letter-spacing: 1px; text-transform: uppercase;
-    transition: color 0.2s, text-shadow 0.2s;
-    position: relative;
-  }
-  .nav-links a:hover {
-    color: var(--ice);
-    text-shadow: 0 0 20px var(--ice);
-  }
-  .nav-pill {
-    padding: 10px 20px;
-    border: 1px solid var(--panel-brd);
-    border-radius: 100px;
-    background: var(--panel);
-    backdrop-filter: blur(10px);
-    transition: all 0.3s cubic-bezier(.2,.8,.2,1);
-  }
-  .nav-pill:hover {
-    border-color: var(--ice);
-    background: rgba(124, 198, 255, 0.1);
-    transform: translateY(-2px);
-    box-shadow: 0 10px 40px rgba(124, 198, 255, 0.2);
-  }
-
-  .hero {
-    position: relative;
-    min-height: 92vh;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
-    padding: 80px 32px 120px;
-    text-align: center;
-    overflow: hidden;
-  }
-  .hero-orb {
-    position: absolute;
-    width: 600px; height: 600px;
-    top: 50%; left: 50%;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(circle, rgba(0, 240, 255, 0.15), transparent 60%);
-    filter: blur(60px);
-    animation: orbPulse 6s ease-in-out infinite;
-    pointer-events: none;
-  }
-  @keyframes orbPulse {
-    0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
-    50%      { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
-  }
-  .hero-tag {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 8px 18px;
-    background: var(--panel);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--panel-brd);
-    border-radius: 100px;
-    font-family: var(--mono); font-size: 12px; font-weight: 500;
-    letter-spacing: 2px; text-transform: uppercase;
-    color: var(--ice2);
-    margin-bottom: 32px;
-    animation: slideDown 0.8s cubic-bezier(.2,.8,.2,1);
-  }
-  .hero-tag .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: var(--ok);
-    box-shadow: 0 0 10px var(--ok);
-    animation: blink 2s ease-in-out infinite;
-  }
-  @keyframes blink { 50% { opacity: 0.3; } }
-  @keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: none; } }
-
-  .hero h1 {
-    font-family: var(--display);
-    font-size: clamp(60px, 11vw, 160px);
-    font-weight: 900;
-    letter-spacing: -2px;
-    line-height: 1;
-    margin-bottom: 20px;
-    background: linear-gradient(180deg, #ffffff 0%, var(--ice) 40%, var(--cyan) 70%, var(--violet) 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    position: relative;
-    animation: titleReveal 1.2s cubic-bezier(.2,.8,.2,1);
-    filter: drop-shadow(0 0 40px rgba(0, 240, 255, 0.4));
-  }
-  @keyframes titleReveal { from { opacity: 0; transform: translateY(40px) scale(0.95); } to { opacity: 1; transform: none; } }
-
-  .hero-tagline {
-    font-size: 22px; font-weight: 300;
-    color: var(--txt);
-    letter-spacing: 0.5px;
-    max-width: 700px;
-    margin: 0 auto 12px;
-    animation: slideUp 1.4s cubic-bezier(.2,.8,.2,1);
-  }
-  .hero-tagline b {
-    font-weight: 600;
-    background: linear-gradient(90deg, var(--cyan), var(--ice));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .hero-byline {
-    font-family: var(--mono); font-size: 13px;
-    color: var(--dim); letter-spacing: 2px;
-    margin-bottom: 48px;
-    animation: slideUp 1.6s cubic-bezier(.2,.8,.2,1);
-  }
-  .hero-byline b { color: var(--ice2); font-weight: 600; }
-  @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
-
-  .cta {
-    display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
-    animation: slideUp 1.8s cubic-bezier(.2,.8,.2,1);
-  }
-  .btn {
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 16px 32px;
-    border-radius: 100px;
-    font-family: var(--body);
-    font-size: 14px; font-weight: 600;
-    letter-spacing: 0.5px;
-    text-decoration: none;
-    transition: all 0.4s cubic-bezier(.2,.8,.2,1);
-    position: relative;
-    overflow: hidden;
-    cursor: pointer;
-    border: 1px solid var(--panel-brd);
-    color: var(--txt);
-    background: var(--panel);
-    backdrop-filter: blur(20px);
-  }
-  .btn::before {
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
-    transform: translateX(-100%);
-    transition: transform 0.6s;
-  }
-  .btn:hover::before { transform: translateX(100%); }
-  .btn.primary {
-    background: linear-gradient(135deg, var(--cyan), var(--violet));
-    color: #000; border: none;
-    box-shadow: 0 10px 40px rgba(0, 240, 255, 0.3), 0 0 60px rgba(124, 92, 255, 0.2);
-    font-weight: 700;
-  }
-  .btn.primary:hover {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 15px 60px rgba(0, 240, 255, 0.5), 0 0 80px rgba(124, 92, 255, 0.3);
-  }
-  .btn:not(.primary):hover {
-    border-color: var(--ice);
-    background: rgba(124, 198, 255, 0.08);
-    transform: translateY(-3px);
-    box-shadow: 0 10px 40px rgba(124, 198, 255, 0.15);
-  }
-  .btn svg { width: 16px; height: 16px; }
-
-  .stats-bar {
-    max-width: 1100px; margin: 60px auto 0; padding: 0 32px;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
-    background: var(--panel-brd);
-    border: 1px solid var(--panel-brd);
-    border-radius: 16px;
-    overflow: hidden;
-  }
-  .stats-bar .stat {
-    padding: 28px 20px;
-    text-align: center;
-    background: rgba(7, 11, 20, 0.85);
-    backdrop-filter: blur(20px);
-  }
-  .stats-bar .num {
-    font-family: var(--display);
-    font-size: 36px; font-weight: 900;
-    background: linear-gradient(135deg, var(--cyan), var(--ice));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    line-height: 1;
-  }
-  .stats-bar .lbl {
-    font-family: var(--mono); font-size: 10px;
-    text-transform: uppercase; letter-spacing: 2px;
-    color: var(--dim);
-    margin-top: 8px;
-  }
-  @media (max-width: 760px) {
-    .stats-bar { grid-template-columns: repeat(2, 1fr); }
-  }
-
-  section {
-    max-width: 1200px; margin: 0 auto;
-    padding: 120px 32px;
-    position: relative;
-  }
-  .sec-tag {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-family: var(--mono); font-size: 11px;
-    letter-spacing: 3px; text-transform: uppercase;
-    color: var(--ice);
-    margin-bottom: 16px;
-  }
-  .sec-tag::before {
-    content: ''; width: 24px; height: 1px;
-    background: var(--ice);
-    box-shadow: 0 0 10px var(--ice);
-  }
-  section h2 {
-    font-family: var(--display);
-    font-size: clamp(36px, 5vw, 56px);
-    font-weight: 800;
-    letter-spacing: -0.5px;
-    line-height: 1.1;
-    margin-bottom: 20px;
-    background: linear-gradient(180deg, #ffffff 0%, var(--ice) 80%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  section .sec-sub {
-    font-size: 17px; color: var(--dim);
-    max-width: 640px;
-    margin-bottom: 60px;
-    line-height: 1.7;
-  }
-
-  .features {
+  /* ------- top bar ------- */
+  header.top {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 20px;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 22px 48px;
+    border-bottom: 1px solid var(--rule);
+    position: sticky; top: 0;
+    background: color-mix(in srgb, var(--page) 94%, transparent);
+    backdrop-filter: blur(6px);
+    z-index: 10;
   }
-  .feature {
-    position: relative;
-    padding: 36px 28px;
-    background: var(--panel);
-    backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid var(--panel-brd);
-    border-radius: 20px;
-    transition: all 0.5s cubic-bezier(.2,.8,.2,1);
-    overflow: hidden;
-    cursor: pointer;
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: -0.5px;
   }
-  .feature::before {
-    content: ''; position: absolute; inset: 0;
-    background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), rgba(124, 198, 255, 0.15), transparent 40%);
-    opacity: 0;
-    transition: opacity 0.4s;
-    pointer-events: none;
+  .wordmark em { color: var(--ice); font-style: italic; }
+  nav.center {
+    display: flex; gap: 32px;
+    font-size: 13px;
+    color: var(--muted);
   }
-  .feature:hover {
-    transform: translateY(-6px);
-    border-color: rgba(124, 198, 255, 0.5);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), 0 0 60px rgba(124, 198, 255, 0.1);
+  nav.center a { font-weight: 500; }
+  .top .right {
+    justify-self: end;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
   }
-  .feature:hover::before { opacity: 1; }
-  .feature .icon {
-    width: 48px; height: 48px;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(124, 92, 255, 0.15));
-    border: 1px solid var(--panel-brd);
-    border-radius: 12px;
-    margin-bottom: 20px;
+  .top .right a { border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+
+  /* ------- lead ------- */
+  .lead {
+    padding: 80px 48px 40px;
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 80px;
+    align-items: end;
+    border-bottom: 1px solid var(--rule);
   }
-  .feature .icon svg { width: 24px; height: 24px; color: var(--ice); }
-  .feature h3 {
-    font-family: var(--display);
-    font-size: 18px; font-weight: 700;
-    color: var(--ice2);
-    margin-bottom: 10px;
-    letter-spacing: 0.5px;
-  }
-  .feature p {
-    color: var(--dim); font-size: 14px;
-    line-height: 1.7;
-  }
-  .feature code {
-    font-family: var(--mono); font-size: 12px;
-    color: var(--cyan);
-    background: rgba(0, 240, 255, 0.08);
-    padding: 2px 6px; border-radius: 4px;
-    border: 1px solid rgba(0, 240, 255, 0.15);
+  @media (max-width: 900px) {
+    .lead { grid-template-columns: 1fr; gap: 40px; padding: 48px 24px 32px; }
   }
 
-  .install-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  .issue-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 40px;
+    display: flex; gap: 20px; flex-wrap: wrap;
   }
-  @media (max-width: 760px) { .install-grid { grid-template-columns: 1fr; } }
-  .install-card {
-    position: relative;
-    padding: 40px 32px;
-    background: var(--panel);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--panel-brd);
-    border-radius: 24px;
-    transition: all 0.4s cubic-bezier(.2,.8,.2,1);
-    overflow: hidden;
-  }
-  .install-card::before {
-    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-    opacity: 0; transition: opacity 0.4s;
-  }
-  .install-card:hover {
-    border-color: rgba(124, 198, 255, 0.4);
-    transform: translateY(-4px);
-  }
-  .install-card:hover::before { opacity: 1; }
-  .install-card .step {
-    font-family: var(--mono); font-size: 11px;
-    color: var(--cyan);
-    letter-spacing: 3px; text-transform: uppercase;
-    margin-bottom: 12px;
-  }
-  .install-card h3 {
-    font-family: var(--display);
-    font-size: 24px; font-weight: 700;
-    margin-bottom: 14px;
-    color: var(--ice2);
-  }
-  .install-card p {
-    color: var(--dim); font-size: 14px;
-    margin-bottom: 20px;
-  }
-  .install-card .code {
-    font-family: var(--mono); font-size: 13px;
-    background: rgba(4, 6, 10, 0.8);
-    border: 1px solid rgba(0, 240, 255, 0.15);
-    padding: 14px 18px;
-    border-radius: 10px;
-    color: var(--cyan);
-    overflow-x: auto;
-  }
-  .install-card .code .prompt { color: var(--dim); user-select: none; }
+  .issue-line b { color: var(--ink); font-weight: 500; }
 
-  .code-window {
-    background: rgba(4, 6, 10, 0.8);
-    backdrop-filter: blur(20px);
-    border: 1px solid var(--panel-brd);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.6), 0 0 80px rgba(0, 240, 255, 0.08);
+  h1.title {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(56px, 8vw, 128px);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
     margin-bottom: 24px;
-    transition: all 0.4s;
   }
-  .code-window:hover {
-    border-color: rgba(124, 198, 255, 0.4);
-    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.6), 0 0 100px rgba(0, 240, 255, 0.15);
+  h1.title em {
+    font-style: italic;
+    color: var(--ice);
   }
-  .code-head {
-    padding: 14px 18px;
-    display: flex; align-items: center; gap: 12px;
-    border-bottom: 1px solid var(--panel-brd);
-    background: rgba(7, 11, 20, 0.6);
+  h1.title .dot { color: var(--mark); font-style: normal; }
+
+  .lead .kicker {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-style: italic;
+    color: var(--muted);
+    max-width: 580px;
+    line-height: 1.5;
   }
-  .code-dots { display: flex; gap: 6px; }
-  .code-dots span {
-    width: 11px; height: 11px; border-radius: 50%;
-    background: var(--panel-brd);
+  .lead .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 2;
   }
-  .code-dots span:nth-child(1) { background: #ff6b7a; }
-  .code-dots span:nth-child(2) { background: #ffd166; }
-  .code-dots span:nth-child(3) { background: var(--ok); }
-  .code-head .file {
-    font-family: var(--mono); font-size: 12px;
-    color: var(--dim); margin-left: 8px;
+  .lead .meta dt {
+    float: left;
+    width: 90px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
   }
-  .code-head .file b { color: var(--ice2); font-weight: 500; }
-  .code-body {
-    padding: 24px 28px;
-    font-family: var(--mono); font-size: 13.5px;
-    line-height: 1.8;
+  .lead .meta dd { color: var(--ink); margin-left: 90px; }
+  .lead .meta a { border-bottom: 1px solid var(--rule); }
+
+  /* ------- action row ------- */
+  .actions {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 48px;
+    display: flex;
+    gap: 24px;
+    align-items: baseline;
+    border-bottom: 1px solid var(--rule);
+    flex-wrap: wrap;
+  }
+  @media (max-width: 900px) { .actions { padding: 24px; } }
+  .btn {
+    font-family: var(--body);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px 22px;
+    border: 1px solid var(--ink);
+    background: var(--ink);
+    color: var(--page);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .btn:hover { background: var(--mark); border-color: var(--mark); color: var(--page); }
+  .btn.ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn.ghost:hover { background: var(--ink); color: var(--page); }
+  .actions .note {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .actions .note b { color: var(--ink); font-weight: 500; }
+
+  /* ------- main columns ------- */
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 80px 48px;
+    display: grid;
+    grid-template-columns: 2fr 5fr;
+    gap: 80px;
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; gap: 48px; padding: 48px 24px; }
+  }
+  aside.toc {
+    position: sticky;
+    top: 100px;
+    align-self: start;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--ink);
+    padding-top: 20px;
+  }
+  @media (max-width: 900px) { aside.toc { position: static; } }
+  aside.toc ol {
+    list-style: none;
+    counter-reset: n;
+  }
+  aside.toc li {
+    counter-increment: n;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+    display: flex; gap: 14px;
+  }
+  aside.toc li::before {
+    content: counter(n, decimal-leading-zero);
+    color: var(--muted);
+    font-weight: 500;
+  }
+  aside.toc a { color: var(--ink); font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  article section + section { margin-top: 96px; }
+  article h2 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 36px;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  article h2 em { font-style: italic; color: var(--ice); font-weight: 400; }
+  article .section-no {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--mark);
+    margin-bottom: 20px;
+    text-transform: uppercase;
+  }
+  article .lede {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-style: italic;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 640px;
+    margin-bottom: 36px;
+  }
+  article p {
+    font-size: 16px;
+    color: var(--ink);
+    max-width: 640px;
+    margin-bottom: 18px;
+  }
+  article code {
+    font-family: var(--mono);
+    font-size: 13.5px;
+    background: var(--paper);
+    padding: 2px 6px;
+    border: 1px solid var(--rule);
+    color: var(--ink);
+  }
+
+  /* ------- code blocks: paper-colored with hairline ------- */
+  pre.code {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    background: var(--ink);
+    color: #e6e2d8;
+    padding: 24px 28px 24px 0;
+    border: 1px solid var(--ink);
     overflow-x: auto;
     white-space: pre;
-    color: var(--txt);
+    counter-reset: ln;
+    margin: 24px 0;
   }
-  .tok-kw   { color: var(--pink); font-weight: 500; }
-  .tok-cls  { color: var(--cyan); }
-  .tok-fn   { color: var(--ice2); }
-  .tok-str  { color: #ffdc99; }
-  .tok-op   { color: var(--violet); }
-  .tok-num  { color: var(--ok); }
+  pre.code .ln {
+    display: inline-block;
+    width: 48px;
+    padding-right: 16px;
+    text-align: right;
+    color: #4a4e55;
+    user-select: none;
+    counter-increment: ln;
+  }
+  pre.code .ln::before { content: counter(ln, decimal-leading-zero); }
+  .k { color: #ff9f6e; }
+  .t { color: #9cd6ff; }
+  .f { color: #e8d47a; }
+  .s { color: #a6d49f; }
+  .c { color: #6a6558; font-style: italic; }
+  .n { color: #d4a7ff; }
+  .o { color: #c9c9c9; }
 
-  footer {
-    padding: 60px 32px 40px;
-    text-align: center;
-    border-top: 1px solid var(--panel-brd);
-    background: rgba(4, 6, 10, 0.6);
-    backdrop-filter: blur(20px);
-    margin-top: 60px;
+  /* ------- feature list: not a card grid ------- */
+  dl.spec {
+    margin-top: 32px;
+    border-top: 1px solid var(--rule);
   }
-  footer .brand-foot {
-    font-family: var(--display);
-    font-size: 24px; font-weight: 900;
-    letter-spacing: 3px;
-    background: linear-gradient(135deg, var(--cyan), var(--violet));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+  dl.spec > div {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 40px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  @media (max-width: 720px) {
+    dl.spec > div { grid-template-columns: 1fr; gap: 6px; }
+  }
+  dl.spec dt {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--mark);
+    padding-top: 4px;
+  }
+  dl.spec dd {
+    font-size: 16px;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  dl.spec dd strong {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 19px;
+    display: block;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  dl.spec dd strong em { font-style: italic; color: var(--ice); font-weight: 400; }
+
+  /* ------- install: two-up with step numbers ------- */
+  .install {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    margin-top: 32px;
+  }
+  @media (max-width: 720px) { .install { grid-template-columns: 1fr; gap: 32px; } }
+  .install > div { border-top: 1px solid var(--ink); padding-top: 20px; }
+  .install .step-no {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .install h3 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+    margin-bottom: 10px;
+  }
+  .install h3 em { font-style: italic; color: var(--ice); font-weight: 400; }
+  .install p { font-size: 15px; max-width: none; margin-bottom: 16px; }
+  .install pre.sh {
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--ink);
+    color: #e6e2d8;
+    padding: 14px 18px;
+    overflow-x: auto;
+  }
+  .install pre.sh .p { color: var(--mark); user-select: none; }
+
+  /* ------- comparison strip: real editorial move ------- */
+  .vs {
+    display: grid;
+    grid-template-columns: 1fr 48px 1fr;
+    gap: 0;
+    margin-top: 24px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  @media (max-width: 720px) {
+    .vs { grid-template-columns: 1fr; }
+    .vs .bar { display: none; }
+  }
+  .vs .col { padding: 24px 24px; }
+  .vs .col.before {
+    background: var(--paper);
+    border-right: 1px solid var(--rule);
+  }
+  .vs .label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .vs .before .label { color: var(--muted); }
+  .vs .after .label { color: var(--mark); }
+  .vs pre {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .vs .before pre { color: var(--muted); }
+  .vs .bar {
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    color: var(--mark);
+    font-size: 13px;
+  }
+
+  /* ------- colophon ------- */
+  footer.colophon {
+    border-top: 1px solid var(--ink);
+    padding: 48px 48px 64px;
+    max-width: 1280px;
+    margin: 80px auto 0;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 48px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  @media (max-width: 720px) { footer.colophon { grid-template-columns: 1fr; gap: 24px; padding: 32px 24px 48px; } }
+  footer.colophon h4 {
+    font-family: var(--body);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ink);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  footer.colophon p { color: var(--muted); line-height: 1.8; }
+  footer.colophon a { color: var(--ink); border-bottom: 1px solid var(--rule); }
+  footer.colophon .mark {
+    font-family: var(--serif);
+    font-size: 32px;
+    font-style: italic;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -1px;
+    line-height: 1;
     margin-bottom: 14px;
   }
-  footer p {
-    font-family: var(--mono); font-size: 12px;
-    color: var(--dim); letter-spacing: 1.5px;
-  }
-  footer p b { color: var(--ice2); font-weight: 600; }
-  footer .foot-links {
-    display: flex; justify-content: center; gap: 24px;
-    margin-top: 20px;
-  }
-  footer .foot-links a {
-    color: var(--dim); font-size: 12px;
-    letter-spacing: 1px; text-transform: uppercase;
-    text-decoration: none;
-    transition: color 0.2s;
-  }
-  footer .foot-links a:hover { color: var(--ice); }
+  footer.colophon .mark em { color: var(--ice); }
 
-  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s, transform 0.8s cubic-bezier(.2,.8,.2,1); }
-  .reveal.in { opacity: 1; transform: none; }
+  /* reveal — subtle, no spring */
+  .r { opacity: 0; transition: opacity 0.6s ease-out; }
+  .r.on { opacity: 1; }
 
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: var(--bg); }
-  ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--cyan), var(--violet)); border-radius: 10px; }
-
-  ::selection { background: var(--cyan); color: #000; }
+  ::-webkit-scrollbar { width: 10px; background: var(--page); }
+  ::-webkit-scrollbar-thumb { background: var(--rule); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
 </style>
 </head>
 <body>
 
-<div class="bg-mesh"></div>
-<div class="bg-grid"></div>
-<div class="bg-noise"></div>
-<div class="particles" id="particles"></div>
-
-<nav>
-  <a href="#" class="brand">ICE API</a>
-  <div class="nav-links">
-    <a href="#features">Features</a>
+<header class="top">
+  <div class="wordmark"><em>Ice</em> API</div>
+  <nav class="center">
+    <a href="#overview">Overview</a>
     <a href="#install">Install</a>
-    <a href="#docs">Docs</a>
-    <a href="https://github.com/icennata/ice-api" class="nav-pill">GitHub &#8599;</a>
-  </div>
-</nav>
+    <a href="#api">API</a>
+    <a href="#spec">Spec</a>
+  </nav>
+  <div class="right"><a href="https://github.com/icennata/ice-api">github.com/icennata/ice-api &#8594;</a></div>
+</header>
 
-<div class="hero">
-  <div class="hero-orb"></div>
-  <div class="hero-tag"><span class="dot"></span>v0.1.0 &middot; live on Fabric 1.21</div>
-  <h1>ICE API</h1>
-  <p class="hero-tagline">A <b>Fabric-style modular hook &amp; event API</b> for Minecraft mods. Type-safe, thread-safe, zero friction.</p>
-  <p class="hero-byline">crafted by <b>Icen</b> // discord <b>icennator</b></p>
-  <div class="cta">
-    <a class="btn primary" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0.jar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      Download Ice Installer
-    </a>
-    <a class="btn" href="https://github.com/icennata/ice-api/releases/latest/download/ice-api-0.1.0.jar">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
-      Mod Jar
-    </a>
-    <a class="btn" href="https://github.com/icennata/ice-api">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/></svg>
-      Source
-    </a>
+<div class="lead">
+  <div>
+    <div class="issue-line">
+      <span>No. <b>0.1.0</b></span>
+      <span>Fabric <b>1.21</b></span>
+      <span>Java <b>21</b></span>
+      <span>Licence <b>MIT</b></span>
+    </div>
+    <h1 class="title">A small, <em>honest</em> event API for Fabric<span class="dot">.</span></h1>
+  </div>
+  <div>
+    <p class="kicker">Hook anything in Minecraft with a single line. No annotations to learn, no base classes to extend, no reflection to pay for.</p>
+    <br>
+    <dl class="meta">
+      <dt>Author</dt><dd>Icen</dd>
+      <dt>Contact</dt><dd>discord <a href="https://github.com/icennata/ice-api">icennator</a></dd>
+      <dt>Source</dt><dd><a href="https://github.com/icennata/ice-api">github.com/icennata/ice-api</a></dd>
+      <dt>Shipped</dt><dd>Dec 2026</dd>
+    </dl>
   </div>
 </div>
 
-<div class="stats-bar reveal">
-  <div class="stat"><div class="num">1.21</div><div class="lbl">Minecraft Version</div></div>
-  <div class="stat"><div class="num">&lt;1ms</div><div class="lbl">Dispatch Latency</div></div>
-  <div class="stat"><div class="num">0</div><div class="lbl">Runtime Dependencies</div></div>
-  <div class="stat"><div class="num">MIT</div><div class="lbl">License</div></div>
+<div class="actions">
+  <a class="btn" href="https://github.com/icennata/ice-api/releases/latest/download/ice-installer-0.1.0.jar">Download Installer</a>
+  <a class="btn ghost" href="https://github.com/icennata/ice-api/releases/latest/download/ice-api-0.1.0.jar">Mod jar</a>
+  <a class="btn ghost" href="#api">Read the docs</a>
+  <div class="note">roughly <b>18&nbsp;KB</b> &middot; one file, zero dependencies at runtime</div>
 </div>
 
-<section id="features" class="reveal">
-  <div class="sec-tag">Built for speed</div>
-  <h2>Everything you need<br/>to build mods, nothing you don't.</h2>
-  <p class="sec-sub">Ice API gives mod developers a tight surface: an event bus, a module registry, and mixin-driven hooks. One line to subscribe, one line to cancel.</p>
-  <div class="features">
-    <div class="feature">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
-      <h3>Event Bus</h3>
-      <p>Type-safe <code>subscribe</code> / <code>post</code>, cancellable events, thread-safe dispatch. Listener throws wrapped in <code>IceEventDispatchException</code>.</p>
-    </div>
-    <div class="feature">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
-      <h3>Module Registry</h3>
-      <p>Register modules by id, auto-discover from <code>fabric.mod.json</code> entrypoints. Lifecycle hooks on init and shutdown.</p>
-    </div>
-    <div class="feature">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
-      <h3>Mixin Hooks</h3>
-      <p>HEAD-inject on <code>Block.onBreak</code> fires <code>BlockBreakEvent</code>. Add more hooks without touching consumer code.</p>
-    </div>
-    <div class="feature">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
-      <h3>Ice Installer</h3>
-      <p>Swing installer resolves the latest Fabric loader for your MC version, writes the launcher profile, drops the jar.</p>
-    </div>
-    <div class="feature">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-      <h3>Java 21</h3>
-      <p>Built against modern JDK with clean <code>-Xlint</code> warnings and <code>--release 21</code>. Virtual threads ready.</p>
-    </div>
-    <div class="feature">
-      <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
-      <h3>Zero Friction</h3>
-      <p>Consumer mods add Ice API to <code>depends</code>, subscribe in one line. That's the whole adoption cost.</p>
-    </div>
-  </div>
-</section>
+<main>
 
-<section id="install" class="reveal">
-  <div class="sec-tag">Get started</div>
-  <h2>From zero to modded<br/>in under a minute.</h2>
-  <p class="sec-sub">Pick your path. The installer handles everything; the manual route is there if you'd rather drive.</p>
-  <div class="install-grid">
-    <div class="install-card">
-      <div class="step">Option 01 &middot; Recommended</div>
-      <h3>Ice Installer</h3>
-      <p>Download the installer jar, double-click, pick your Minecraft version, click Install. The installer resolves Fabric loader, writes the launcher profile, and drops the mod jar.</p>
-      <div class="code"><span class="prompt">$ </span>java -jar ice-installer-0.1.0.jar</div>
-    </div>
-    <div class="install-card">
-      <div class="step">Option 02 &middot; Manual</div>
-      <h3>By hand</h3>
-      <p>If you already have Fabric Loader installed, just drop the Ice API jar into your mods folder. Standard Fabric install, nothing special.</p>
-      <div class="code"><span class="prompt">$ </span>cp ice-api-0.1.0.jar ~/.minecraft/mods/</div>
-    </div>
-  </div>
-</section>
+  <aside class="toc">
+    <ol>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#api">The API</a></li>
+      <li><a href="#install">Installing</a></li>
+      <li><a href="#spec">The specifics</a></li>
+    </ol>
+  </aside>
 
-<section id="docs" class="reveal">
-  <div class="sec-tag">Developer guide</div>
-  <h2>One line to hook<br/>a block break.</h2>
-  <p class="sec-sub">Subscribe to any Ice event with a plain lambda. Cancel inside the handler to stop vanilla behaviour. That's the API.</p>
+  <article>
 
-  <div class="code-window">
-    <div class="code-head">
-      <div class="code-dots"><span></span><span></span><span></span></div>
-      <div class="file"><b>MyMod</b>.java</div>
-    </div>
-<div class="code-body"><span class="tok-kw">import</span> net.iceapi.IceAPI;
-<span class="tok-kw">import</span> net.iceapi.event.events.BlockBreakEvent;
+    <section id="overview" class="r">
+      <div class="section-no">&sect; 01 &nbsp;&middot;&nbsp; Overview</div>
+      <h2>An event bus you'd actually <em>enjoy</em> writing against.</h2>
+      <p class="lede">Most mod APIs fight you a little. Ice tries not to. The whole surface is one static import and a handful of methods that do what their names say.</p>
+      <p>A consumer mod depends on Ice, writes one line per event it cares about, and gets out. The bus is thread-safe; cancellation is boolean; subscriptions hand back a close-at-will handle. There is no priority system, no synchronous/async toggle, no annotation scanner. If you need those later, add them &mdash; but you probably won't.</p>
 
-<span class="tok-kw">public final class</span> <span class="tok-cls">MyMod</span> <span class="tok-kw">implements</span> <span class="tok-cls">ModInitializer</span> {
-    <span class="tok-op">@Override</span>
-    <span class="tok-kw">public void</span> <span class="tok-fn">onInitialize</span>() {
-        <span class="tok-cls">IceAPI</span>.EVENTS.<span class="tok-fn">subscribe</span>(<span class="tok-cls">BlockBreakEvent</span>.<span class="tok-kw">class</span>, e <span class="tok-op">-&gt;</span> {
-            <span class="tok-kw">if</span> (e.player.<span class="tok-fn">isCreative</span>()) <span class="tok-kw">return</span>;
-            <span class="tok-kw">if</span> (e.state.<span class="tok-fn">getHardness</span>(e.world, e.pos) <span class="tok-op">&gt;</span> <span class="tok-num">50f</span>) e.<span class="tok-fn">cancel</span>();
-        });
+      <div class="vs">
+        <div class="col before">
+          <div class="label">Fabric API &mdash; the common way</div>
+<pre>PlayerBlockBreakEvents.BEFORE.register(
+    (world, player, pos, state, be) -&gt; {
+        if (state.getHardness(world, pos) &gt; 50f)
+            return false;
+        return true;
     }
-}</div>
-  </div>
+);</pre>
+        </div>
+        <div class="bar">&rarr;</div>
+        <div class="col after">
+          <div class="label">Ice API &mdash; the one line</div>
+<pre>on(BlockBreakEvent.class, e -&gt;
+    e.state.getHardness(e.world, e.pos) &gt; 50f
+        ? e.cancel() : null);</pre>
+        </div>
+      </div>
+    </section>
 
-  <div class="code-window">
-    <div class="code-head">
-      <div class="code-dots"><span></span><span></span><span></span></div>
-      <div class="file"><b>fabric.mod.json</b> &middot; register an Ice module</div>
-    </div>
-<div class="code-body"><span class="tok-str">"entrypoints"</span>: {
-    <span class="tok-str">"ice-api:module"</span>: [<span class="tok-str">"com.you.MyModule"</span>]
-}</div>
-  </div>
-</section>
+    <section id="api" class="r">
+      <div class="section-no">&sect; 02 &nbsp;&middot;&nbsp; The API</div>
+      <h2>One import. Three verbs. <em>That's the whole thing.</em></h2>
+      <p class="lede">You add a static import to the top of your file. You call <code>on(&hellip;)</code> to listen, <code>fire(&hellip;)</code> if you're emitting your own event, and <code>close()</code> on the handle if you want to stop listening later. There is nothing else to learn.</p>
 
-<footer>
-  <div class="brand-foot">ICE API</div>
-  <p>built by <b>Icen</b> // discord <b>icennator</b> // MIT License</p>
-  <div class="foot-links">
-    <a href="https://github.com/icennata/ice-api">GitHub</a>
-    <a href="https://github.com/icennata/ice-api/releases">Releases</a>
-    <a href="https://github.com/icennata/ice-api/issues">Issues</a>
+<pre class="code"><span class="ln"></span><span class="k">import static</span> <span class="t">net.iceapi.Ice</span>.*;
+<span class="ln"></span><span class="k">import</span> <span class="t">net.iceapi.event.events.BlockBreakEvent</span>;
+<span class="ln"></span>
+<span class="ln"></span><span class="k">public final class</span> <span class="t">MyMod</span> <span class="k">implements</span> <span class="t">ModInitializer</span> {
+<span class="ln"></span>    <span class="n">@Override</span>
+<span class="ln"></span>    <span class="k">public void</span> <span class="f">onInitialize</span>() {
+<span class="ln"></span>
+<span class="ln"></span>        <span class="c">// cancel any break of a block with hardness &gt; 50</span>
+<span class="ln"></span>        <span class="f">on</span>(<span class="t">BlockBreakEvent</span>.<span class="k">class</span>, e <span class="o">-&gt;</span> {
+<span class="ln"></span>            <span class="k">if</span> (e.state.<span class="f">getHardness</span>(e.world, e.pos) <span class="o">&gt;</span> <span class="n">50f</span>)
+<span class="ln"></span>                e.<span class="f">cancel</span>();
+<span class="ln"></span>        });
+<span class="ln"></span>
+<span class="ln"></span>        <span class="c">// or let the event itself do it</span>
+<span class="ln"></span>        <span class="t">BlockBreakEvent</span>.<span class="f">listen</span>(<span class="k">this</span>::<span class="f">onBreak</span>);
+<span class="ln"></span>    }
+<span class="ln"></span>
+<span class="ln"></span>    <span class="k">private void</span> <span class="f">onBreak</span>(<span class="t">BlockBreakEvent</span> e) { <span class="c">/* &hellip; */</span> }
+<span class="ln"></span>}</pre>
+
+      <p>Two ways to hook the same event. Pick whichever reads better at the call site. Method references are first-class citizens; you don't need a lambda unless you want one.</p>
+
+      <p>To unsubscribe later, keep the handle:</p>
+
+<pre class="code"><span class="ln"></span><span class="t">Subscription</span> sub <span class="o">=</span> <span class="f">on</span>(<span class="t">BlockBreakEvent</span>.<span class="k">class</span>, <span class="k">this</span>::<span class="f">onBreak</span>);
+<span class="ln"></span><span class="c">// &hellip;later, when the mod shuts down:</span>
+<span class="ln"></span>sub.<span class="f">close</span>();</pre>
+    </section>
+
+    <section id="install" class="r">
+      <div class="section-no">&sect; 03 &nbsp;&middot;&nbsp; Installing</div>
+      <h2>Two ways in. <em>The quick one is the installer.</em></h2>
+      <p class="lede">The installer figures out the latest Fabric loader for your Minecraft version, writes a profile the launcher understands, and drops Ice into your mods folder. The manual route is there if you're already running Fabric.</p>
+      <div class="install">
+        <div>
+          <div class="step-no">01 &mdash; With the installer</div>
+          <h3><em>Ice</em> Installer</h3>
+          <p>Download the installer jar, double-click, pick your version, click Install. You can leave &mdash; that's the whole process.</p>
+<pre class="sh"><span class="p">$</span> java -jar ice-installer-0.1.0.jar</pre>
+        </div>
+        <div>
+          <div class="step-no">02 &mdash; If you already run Fabric</div>
+          <h3>By <em>hand</em></h3>
+          <p>Already have Fabric Loader? Drop the Ice API jar into your mods folder beside your other mods and launch.</p>
+<pre class="sh"><span class="p">$</span> cp ice-api-0.1.0.jar ~/.minecraft/mods/</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="spec" class="r">
+      <div class="section-no">&sect; 04 &nbsp;&middot;&nbsp; The specifics</div>
+      <h2>Under the hood, briefly.</h2>
+      <p class="lede">A short tour of the moving parts. Everything on this page is in roughly 400 lines of Java under <code>net.iceapi</code>.</p>
+
+      <dl class="spec">
+        <div>
+          <dt>Event bus</dt>
+          <dd><strong><em>Fast</em> and thread-safe by default</strong>Dispatch is a tight loop over a <code>ConcurrentHashMap</code>-backed listener list. Cancellation short-circuits. Listener exceptions are caught and wrapped in <code>IceEventDispatchException</code> rather than quietly swallowed.</dd>
+        </div>
+        <div>
+          <dt>Module registry</dt>
+          <dd><strong>Register by id, discover by <em>entrypoint</em></strong>Your mod exposes <code>IceModule</code> implementations through <code>fabric.mod.json</code>'s <code>ice-api:module</code> entrypoint. Init runs once, in registration order, during Fabric's main init phase.</dd>
+        </div>
+        <div>
+          <dt>Mixin hooks</dt>
+          <dd><strong>One HEAD inject, one event</strong>The only mixin Ice ships with is a HEAD inject on <code>Block.onBreak</code> that emits <code>BlockBreakEvent</code>. Everything else is additive &mdash; you add a mixin, you emit an event, consumers subscribe. No central registry to touch.</dd>
+        </div>
+        <div>
+          <dt>Runtime</dt>
+          <dd><strong>Java 21, no runtime deps</strong>Compiled against <code>--release 21</code>, clean <code>-Xlint</code>. The jar is Ice plus its mixin config, nothing else. Compatible with Fabric Loader <code>&ge; 0.16.0</code>.</dd>
+        </div>
+      </dl>
+    </section>
+
+  </article>
+</main>
+
+<footer class="colophon">
+  <div>
+    <div class="mark"><em>Ice</em> API</div>
+    <p>A small Fabric event API by Icen. Started as a pile of mixin hacks in a private modpack; cleaned up and made into something worth handing to other people. Named for the stuff that gets everywhere once it starts.</p>
+  </div>
+  <div>
+    <h4>Links</h4>
+    <p>
+      <a href="https://github.com/icennata/ice-api">Source</a><br>
+      <a href="https://github.com/icennata/ice-api/releases">Releases</a><br>
+      <a href="https://github.com/icennata/ice-api/issues">Issues</a>
+    </p>
+  </div>
+  <div>
+    <h4>Credits</h4>
+    <p>
+      Icen &mdash; design, code<br>
+      discord &middot; icennator<br>
+      MIT, 2026
+    </p>
   </div>
 </footer>
 
 <script>
-  const pc = document.getElementById('particles');
-  for (let i = 0; i < 40; i++) {
-    const p = document.createElement('div');
-    p.className = 'particle';
-    p.style.left = Math.random() * 100 + '%';
-    p.style.animationDuration = (Math.random() * 20 + 15) + 's';
-    p.style.animationDelay = Math.random() * -30 + 's';
-    p.style.opacity = Math.random() * 0.6 + 0.2;
-    const s = Math.random() * 3 + 1;
-    p.style.width = s + 'px'; p.style.height = s + 'px';
-    pc.appendChild(p);
-  }
-
-  document.querySelectorAll('.feature').forEach(card => {
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-    });
-  });
-
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
-  }, { threshold: 0.1 });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-
-  document.querySelectorAll('.nav-links a[href^="#"]').forEach(a => {
-    a.addEventListener('click', e => {
-      const t = document.querySelector(a.getAttribute('href'));
-      if (t) { e.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); }
-    });
-  });
+  // tiny reveal, no choreography
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.r').forEach(el => io.observe(el));
 </script>
 </body>
 </html>

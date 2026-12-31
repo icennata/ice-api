@@ -7,10 +7,16 @@ import java.util.function.Consumer;
 public final class IceEventBus {
     private final Map<Class<? extends IceEvent>, List<Consumer<? extends IceEvent>>> listeners = new ConcurrentHashMap<>();
 
-    public <E extends IceEvent> void subscribe(Class<E> type, Consumer<E> handler) {
+    public <E extends IceEvent> Subscription subscribe(Class<E> type, Consumer<E> handler) {
         Objects.requireNonNull(type, "type");
         Objects.requireNonNull(handler, "handler");
         listeners.computeIfAbsent(type, k -> Collections.synchronizedList(new ArrayList<>())).add(handler);
+        return new Subscription(this, type, handler);
+    }
+
+    void remove(Class<? extends IceEvent> type, Object entry) {
+        List<Consumer<? extends IceEvent>> list = listeners.get(type);
+        if (list != null) list.remove(entry);
     }
 
     @SuppressWarnings("unchecked")
