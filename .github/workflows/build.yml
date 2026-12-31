@@ -32,9 +32,9 @@ jobs:
       - name: Build Ice API (mod jar)
         run: gradle build --no-daemon --stacktrace --info
 
-      - name: Build Ice Installer
+      - name: Build Ice Installer (jar + exe)
         working-directory: installer
-        run: gradle jar --no-daemon --stacktrace --info
+        run: gradle jar createExe --no-daemon --stacktrace --info
 
       - name: List build outputs
         run: |
@@ -42,14 +42,17 @@ jobs:
           ls -la build/libs || true
           echo "=== installer build/libs ==="
           ls -la installer/build/libs || true
+          echo "=== installer build/launch4j ==="
+          ls -la installer/build/launch4j || true
 
       - name: Upload build artifacts (CI)
         uses: actions/upload-artifact@v4
         with:
-          name: ice-api-jars
+          name: ice-api-build
           path: |
             build/libs/*.jar
             installer/build/libs/*.jar
+            installer/build/launch4j/*.exe
 
       - name: Create / update GitHub Release (on tag)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -62,3 +65,4 @@ jobs:
           files: |
             build/libs/ice-api-*.jar
             installer/build/libs/ice-installer-*.jar
+            installer/build/launch4j/ice-installer-*.exe

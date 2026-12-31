@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'application'
+    id 'edu.sc.seis.launch4j' version '3.0.6'
 }
 
 group = 'net.iceapi.installer'
@@ -27,4 +28,19 @@ jar {
         )
     }
     archiveBaseName = 'ice-installer'
+}
+
+launch4j {
+    outfile        = "ice-installer-${version}.exe"
+    mainClassName  = 'net.iceapi.installer.IceInstaller'
+    jarTask        = project.tasks.jar
+    headerType     = 'gui'
+    companyName    = 'Icen'
+    productName    = 'Ice Installer'
+    fileDescription = 'Installer for Ice API (Fabric)'
+    copyright      = '© 2026 Icen · discord: icennator'
+    internalName   = 'IceInstaller'
+    bundledJrePath = '%JAVA_HOME%'
+    jreMinVersion  = '17'
+    downloadUrl    = 'https://adoptium.net/'
 }
